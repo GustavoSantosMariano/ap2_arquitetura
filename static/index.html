@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Busque e compare preços de produtos em tempo real no Mercado Livre e Magazine Luiza com histórico de menor preço.">
+    <title>SmartRadar | Comparador & Monitor de Preços</title>
+    
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Chart.js via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Estilização Premium -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <div class="glow-bg"></div>
+    
+    <div class="app-container">
+        <!-- Header -->
+        <header class="main-header animate-fade-in">
+            <div class="logo-area">
+                <div class="logo-icon-container">
+                    <i data-lucide="radar" class="logo-icon pulse-animation"></i>
+                </div>
+                <div>
+                    <h1>Smart<span class="gradient-text">Radar</span></h1>
+                    <p class="subtitle">Scraper de Ofertas em Tempo Real</p>
+                </div>
+            </div>
+            
+            <div class="header-right">
+                <button id="crawl-all-btn" class="btn-crawler">
+                    <i data-lucide="play" class="btn-crawler-icon"></i>
+                    <span>Varredura Geral (Crawler)</span>
+                </button>
+                <div class="system-status" id="system-status-indicator">
+                    <span class="status-dot online"></span>
+                    <span class="status-text">Backend Operacional</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Barra de Busca -->
+        <section class="search-section animate-fade-in delay-1">
+            <div class="search-card glass-panel">
+                <form id="search-form" class="search-form">
+                    <div class="input-wrapper">
+                        <i data-lucide="search" class="search-input-icon"></i>
+                        <input 
+                            type="text" 
+                            id="search-input" 
+                            placeholder="Pesquise seu produto (ex: iPhone 16 256GB, Alexa, PlayStation 5...)" 
+                            required
+                            autocomplete="off"
+                        >
+                        <button type="submit" id="search-btn" class="btn-primary">
+                            <span>Buscar</span>
+                            <i data-lucide="arrow-right"></i>
+                        </button>
+                    </div>
+                </form>
+                
+                <div class="quick-searches">
+                    <span class="quick-label">Atalhos rápidos:</span>
+                    <button class="quick-search-btn" data-query="iPhone 16 256GB">
+                        <i data-lucide="smartphone"></i> iPhone 16
+                    </button>
+                    <button class="quick-search-btn" data-query="Alexa Echo Dot">
+                        <i data-lucide="volume-2"></i> Alexa
+                    </button>
+                    <button class="quick-search-btn" data-query="PlayStation 5">
+                        <i data-lucide="gamepad-2"></i> PlayStation 5
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Loader Radar Dinâmico -->
+        <section id="radar-loader" class="radar-loader-section hidden">
+            <div class="radar-wrapper">
+                <div class="radar-circle">
+                    <div class="radar-sweep"></div>
+                    <div class="radar-blip blip-1"></div>
+                    <div class="radar-blip blip-2"></div>
+                </div>
+                <div class="radar-info">
+                    <h3 id="loader-title">Analisando o mercado</h3>
+                    <p id="loader-subtitle" class="loading-dots">Varrendo servidores de ofertas</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Área de Resultados Comparativos -->
+        <main id="comparison-results" class="comparison-results-section hidden">
+            <div class="section-title-wrapper animate-fade-in">
+                <h2 class="section-title">Análise de Preços Encontrada</h2>
+                <p class="section-subtitle">Comparações estruturadas lado a lado</p>
+            </div>
+            
+            <div class="comparison-grid">
+                <!-- Mercado Livre Card -->
+                <div class="store-card glass-panel animate-slide-up" id="ml-card">
+                    <div class="store-header">
+                        <span class="store-badge ml-badge">Mercado Livre</span>
+                        <span class="data-status-badge real-badge" id="ml-status">Real</span>
+                    </div>
+                    <div class="product-preview">
+                        <img id="ml-img" src="" alt="Produto Mercado Livre" class="product-img">
+                    </div>
+                    <div class="product-details">
+                        <h3 id="ml-title" class="product-title">Carregando...</h3>
+                        <div class="price-container">
+                            <span class="currency">R$</span>
+                            <span id="ml-price" class="price-value">0,00</span>
+                        </div>
+                        <a id="ml-link" href="#" target="_blank" class="btn-store-link">
+                            <span>Ver no site</span>
+                            <i data-lucide="external-link"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Destaque do Vencedor (Menor Preço) -->
+                <div class="winner-card glass-panel glow-green animate-scale-up" id="winner-card">
+                    <div class="winner-glow-accent"></div>
+                    <div class="winner-crown">
+                        <i data-lucide="award" class="winner-icon animate-bounce"></i>
+                        <span class="winner-badge">MELHOR COMPRA</span>
+                    </div>
+                    
+                    <div class="winner-info">
+                        <span class="savings-badge" id="winner-savings">Menor Preço</span>
+                        <h3 id="winner-title" class="winner-title">Carregando produto vencedor...</h3>
+                        <div class="winner-store-container">
+                            <span>Disponível em:</span>
+                            <strong id="winner-store" class="winner-store-name">Nome da Loja</strong>
+                        </div>
+                        
+                        <div class="winner-price-box">
+                            <p class="price-label">Preço Final Garantido</p>
+                            <div class="price-container large-price">
+                                <span class="currency">R$</span>
+                                <span id="winner-price" class="price-value">0,00</span>
+                            </div>
+                        </div>
+                        
+                        <a id="winner-link" href="#" target="_blank" class="btn-winner-action">
+                            <span>Ir para a Melhor Oferta</span>
+                            <i data-lucide="shopping-cart"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Magazine Luiza Card -->
+                <div class="store-card glass-panel animate-slide-up" id="magalu-card">
+                    <div class="store-header">
+                        <span class="store-badge magalu-badge">Magazine Luiza</span>
+                        <span class="data-status-badge real-badge" id="magalu-status">Real</span>
+                    </div>
+                    <div class="product-preview">
+                        <img id="magalu-img" src="" alt="Produto Magalu" class="product-img">
+                    </div>
+                    <div class="product-details">
+                        <h3 id="magalu-title" class="product-title">Carregando...</h3>
+                        <div class="price-container">
+                            <span class="currency">R$</span>
+                            <span id="magalu-price" class="price-value">0,00</span>
+                        </div>
+                        <a id="magalu-link" href="#" target="_blank" class="btn-store-link">
+                            <span>Ver no site</span>
+                            <i data-lucide="external-link"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Histórico e Gráficos -->
+        <section class="history-section animate-fade-in delay-2">
+            <div class="glass-panel history-card">
+                <div class="history-header">
+                    <div>
+                        <h2 class="section-title"><i data-lucide="trending-down" class="inline-icon"></i> Histórico de Menores Preços</h2>
+                        <p class="section-subtitle">Acompanhe a variação ao longo do tempo</p>
+                    </div>
+                    <button id="clear-history-btn" class="btn-danger">
+                        <i data-lucide="trash-2"></i>
+                        <span>Limpar Histórico</span>
+                    </button>
+                </div>
+                
+                <div class="tabs-container">
+                    <div class="tabs-header" id="product-tabs">
+                        <!-- Abas serão geradas via JS dinamicamente -->
+                    </div>
+                </div>
+
+                <div class="chart-wrapper">
+                    <canvas id="price-history-chart" aria-label="Gráfico de variação de preços no tempo"></canvas>
+                    <div id="chart-empty-state" class="empty-state hidden">
+                        <i data-lucide="line-chart" class="empty-icon"></i>
+                        <p>Nenhum histórico disponível para este produto. Faça sua primeira busca!</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Modal do Crawler em Lote -->
+    <div id="crawler-modal" class="crawler-modal-overlay hidden">
+        <div class="crawler-modal-card glass-panel animate-scale-up">
+            <div class="crawler-modal-header">
+                <div class="crawler-modal-title-wrapper">
+                    <i data-lucide="refresh-cw" class="crawler-modal-icon icon-spin text-primary"></i>
+                    <h3 class="crawler-modal-title">Execução do Crawler Geral</h3>
+                </div>
+                <p class="crawler-modal-subtitle">Varrendo todos os produtos de referência sequencialmente</p>
+            </div>
+            
+            <div class="crawler-progress-list" id="crawler-progress-list">
+                <!-- Preenchido via JS dinamicamente -->
+            </div>
+            
+            <div class="crawler-modal-footer">
+                <div class="crawler-bar-wrapper">
+                    <div class="crawler-progress-text">Progresso Geral: <span id="crawler-percent">0%</span></div>
+                    <div class="crawler-overall-bar-container">
+                        <div class="crawler-overall-bar" id="crawler-overall-bar" style="width: 0%"></div>
+                    </div>
+                </div>
+                <button id="close-crawler-btn" class="btn-primary" disabled>
+                    <span>Concluir</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Script do Frontend -->
+    <script src="app.js"></script>
+</body>
+</html>
